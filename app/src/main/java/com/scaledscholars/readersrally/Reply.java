@@ -7,6 +7,9 @@ public class Reply {
     public String content;
     public long createdAt;
     public String authorName;
+    public String parentReplyId;
+    public String parentAuthorName;
+    public int depth;
 
     public Reply() {}
 

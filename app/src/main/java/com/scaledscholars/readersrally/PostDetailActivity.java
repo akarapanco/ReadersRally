@@ -14,8 +14,10 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class PostDetailActivity extends AppCompatActivity {
     public static final String EXTRA_POST_ID = "postId";
@@ -31,6 +33,7 @@ public class PostDetailActivity extends AppCompatActivity {
     private List<Reply> replyList = new ArrayList<>();
     private ReplyAdapter adapter;
     private EditText replyEditText;
+    private String postAuthor;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -45,6 +48,7 @@ public class PostDetailActivity extends AppCompatActivity {
         String title = getIntent().getStringExtra(EXTRA_TITLE);
         String book = getIntent().getStringExtra(EXTRA_BOOK);
         String author = getIntent().getStringExtra(EXTRA_AUTHOR);
+        postAuthor = author;
         ((TextView) findViewById(R.id.titleText)).setText(title != null && !title.isEmpty() ? title : book);
         ((TextView) findViewById(R.id.bookText)).setText(book == null ? "" : "Reading: " + book);
         ((TextView) findViewById(R.id.authorText)).setText(author == null || author.isEmpty() ? "" : "Posted by " + author);
@@ -52,7 +56,8 @@ public class PostDetailActivity extends AppCompatActivity {
 
         RecyclerView recyclerView = findViewById(R.id.repliesRecyclerView);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
-        adapter = new ReplyAdapter(replyList, this::deleteReply, this::editReply);
+        ReplyAdapter.OnReplyListener replyListener = repliesEnabled ? this::replyTo : null;
+        adapter = new ReplyAdapter(replyList, this::deleteReply, this::editReply, replyListener);
         recyclerView.setAdapter(adapter);
 
         replyEditText = findViewById(R.id.replyEditText);
@@ -83,17 +88,48 @@ public class PostDetailActivity extends AppCompatActivity {
                         doc.getLong("createdAt") != null ? doc.getLong("createdAt") : 0
                     );
                     r.authorName = doc.getString("authorName");
+                    r.parentReplyId = doc.getString("parentReplyId");
+                    r.parentAuthorName = doc.getString("parentAuthorName");
                     replyList.add(r);
                 }
                 Collections.sort(replyList, (a, b) -> Long.compare(a.createdAt, b.createdAt));
+                List<Reply> ordered = new ArrayList<>();
+                Set<String> ids = new HashSet<>();
+                for (Reply r : replyList) {
+                    ids.add(r.id);
+                }
+                for (Reply r : replyList) {
+                    if (r.parentReplyId == null || !ids.contains(r.parentReplyId)) {
+                        addThread(r, 0, ordered);
+                    }
+                }
+                replyList.clear();
+                replyList.addAll(ordered);
                 adapter.notifyDataSetChanged();
             })
             .addOnFailureListener(e ->
                 Toast.makeText(this, "Failed to load replies", Toast.LENGTH_SHORT).show());
     }
 
+    private void addThread(Reply reply, int depth, List<Reply> out) {
+        reply.depth = depth;
+        out.add(reply);
+        for (Reply child : replyList) {
+            if (reply.id.equals(child.parentReplyId)) {
+                addThread(child, depth + 1, out);
+            }
+        }
+    }
+
     private void addReply() {
-        String content = replyEditText.getText().toString().trim();
+        saveReply(replyEditText.getText().toString().trim(), null);
+    }
+
+    private void replyTo(Reply parent, String text) {
+        saveReply(text.trim(), parent);
+    }
+
+    private void saveReply(String content, Reply parent) {
         if (content.isEmpty()) {
             Toast.makeText(this, "Write something first", Toast.LENGTH_SHORT).show();
             return;
@@ -108,11 +144,19 @@ public class PostDetailActivity extends AppCompatActivity {
                 replyData.put("authorName", name != null ? name : "Unknown");
                 replyData.put("content", content);
                 replyData.put("createdAt", System.currentTimeMillis());
+                if (parent != null) {
+                    replyData.put("parentReplyId", parent.id);
+                    replyData.put("parentAuthorName", parent.authorName != null ? parent.authorName : "Someone");
+                } else if (postAuthor != null && !postAuthor.isEmpty()) {
+                    replyData.put("parentAuthorName", postAuthor);
+                }
 
                 db.collection("replies")
                     .add(replyData)
                     .addOnSuccessListener(ref -> {
-                        replyEditText.setText("");
+                        if (parent == null) {
+                            replyEditText.setText("");
+                        }
                         loadReplies();
                     })
                     .addOnFailureListener(e ->
