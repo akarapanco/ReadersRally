@@ -114,12 +114,19 @@
             android:text="Members:"
             android:textSize="20sp" />
 
+        <Button
+            android:id="@+id/bookmarkButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="36dp"
+            android:text="Bookmark" />
+
         <!-- Join Request Button -->
         <Button
             android:id="@+id/requestJoinButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="36dp"
+            android:layout_marginTop="12dp"
             android:text="Request to Join" />
 
 

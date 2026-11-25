@@ -30,6 +30,8 @@ public class GroupDetailsActivity extends AppCompatActivity
     private TextView groupSize;
 
     private Button requestJoinButton;
+    private Button bookmarkButton;
+    private boolean isBookmarked = false;
 
 
 
@@ -56,6 +58,7 @@ public class GroupDetailsActivity extends AppCompatActivity
         groupSize = findViewById(R.id.groupDetailsSize);
 
         requestJoinButton = findViewById(R.id.requestJoinButton);
+        bookmarkButton = findViewById(R.id.bookmarkButton);
         ImageButton settingsButton = findViewById(R.id.settingsButton);
         settingsButton.setVisibility(Button.GONE);
 
@@ -71,6 +74,7 @@ public class GroupDetailsActivity extends AppCompatActivity
         loadGroupDetails();
 
         requestJoinButton.setOnClickListener(v -> sendJoinRequest());
+        bookmarkButton.setOnClickListener(v -> toggleBookmark());
 
 
         checkGroupMembership(settingsButton);
@@ -112,7 +116,7 @@ public class GroupDetailsActivity extends AppCompatActivity
         String book = doc.getString("bookTitle");
         String communication = doc.getString("communicationMethod");
         String creator = doc.getString("createdBy");
-        if (creator != null && creator.equals(CurrentUser.id())) { requestJoinButton.setVisibility(View.GONE); }
+        if (creator != null && creator.equals(CurrentUser.id())) { requestJoinButton.setVisibility(View.GONE); bookmarkButton.setVisibility(View.GONE); }
 
         Long bookLength = doc.getLong("bookLength");
         Long members = doc.getLong("currentMembers");
@@ -144,10 +148,37 @@ public class GroupDetailsActivity extends AppCompatActivity
         db.collection("users").document(userId).get().addOnSuccessListener(doc ->
                 {
                     List<String> enrolledGroupIds = (List<String>) doc.get("enrolledGroupIds");
+                    List<String> bookmarkedGroupIds = (List<String>) doc.get("bookmarkedGroupIds");
+
+                    if (bookmarkedGroupIds != null
+                     && bookmarkedGroupIds.contains(groupId))   { isBookmarked = true; bookmarkButton.setText("Remove Bookmark"); }
 
                     if (enrolledGroupIds != null
-                     && enrolledGroupIds.contains(groupId))     { settingsButton.setVisibility(Button.VISIBLE); requestJoinButton.setVisibility(View.GONE); }
+                     && enrolledGroupIds.contains(groupId))     { settingsButton.setVisibility(Button.VISIBLE); requestJoinButton.setVisibility(View.GONE); bookmarkButton.setVisibility(View.GONE); }
                 });
+    }
+
+    private void toggleBookmark()
+    {
+        if (FirebaseAuth.getInstance().getCurrentUser() == null)
+        {
+            Toast.makeText(this, "You are not signed in. Please sign in to bookmark groups.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String userId = FirebaseAuth.getInstance().getCurrentUser().getUid();
+        boolean adding = !isBookmarked;
+
+        db.collection("users").document(userId)
+                .update("bookmarkedGroupIds", adding ? FieldValue.arrayUnion(groupId) : FieldValue.arrayRemove(groupId))
+                .addOnSuccessListener(unused ->
+                {
+                    isBookmarked = adding;
+                    bookmarkButton.setText(adding ? "Remove Bookmark" : "Bookmark");
+                    Toast.makeText(this, adding ? "Group bookmarked." : "Bookmark removed.", Toast.LENGTH_SHORT).show();
+                })
+                .addOnFailureListener(e ->
+                { Toast.makeText(this, "Failed to update bookmark: " + e.getMessage(), Toast.LENGTH_LONG).show(); });
     }
 
     private String valueOrDefault(String value)
