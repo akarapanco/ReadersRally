@@ -68,6 +68,7 @@ public class CreatePostActivity extends AppCompatActivity {
                 postData.put("content", content);
                 postData.put("repliesEnabled", repliesSwitch.isChecked());
                 postData.put("createdAt", System.currentTimeMillis());
+                postData.put("moderationStatus", Report.ACTIVE);
 
                 db.collection("posts")
                     .add(postData)

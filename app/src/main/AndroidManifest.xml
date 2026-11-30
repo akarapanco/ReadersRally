@@ -34,6 +34,12 @@
         <activity
             android:name=".GroupRosterActivity" />
         <activity
+            android:name=".ReportedContentActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ManageBlacklistActivity"
+            android:exported="false" />
+        <activity
             android:name=".MyGroupsActivity"
             android:exported="false" />
         <activity

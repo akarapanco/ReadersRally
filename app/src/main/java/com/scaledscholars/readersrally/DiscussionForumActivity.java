@@ -11,6 +11,7 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
 import java.util.ArrayList;
 import java.util.List;
+import androidx.appcompat.app.AlertDialog;
 
 public class DiscussionForumActivity extends AppCompatActivity {
     private FirebaseFirestore db;
@@ -29,7 +30,7 @@ public class DiscussionForumActivity extends AppCompatActivity {
 
         RecyclerView recyclerView = findViewById(R.id.postsRecyclerView);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
-        adapter = new PostAdapter(postList, this::deletePost, this::openPost);
+        adapter = new PostAdapter(postList, this::deletePost, this::openPost, this::reportPost);
         recyclerView.setAdapter(adapter);
 
         Button createPostButton = findViewById(R.id.createPostButton);
@@ -54,6 +55,14 @@ public class DiscussionForumActivity extends AppCompatActivity {
             .addOnSuccessListener(querySnapshot -> {
                 postList.clear();
                 for (var doc : querySnapshot) {
+                    String status = doc.getString("moderationStatus");
+
+                    //Reported or removed posts disappear
+                    if (!Report.isVisible(status))  { continue; }
+
+                    Long createdAt = doc.getLong("createdAt");
+
+                    if (createdAt == null)  { createdAt = 0L; }
                     postList.add(new Post(
                         doc.getId(),
                         doc.getString("groupId"),
@@ -65,7 +74,7 @@ public class DiscussionForumActivity extends AppCompatActivity {
                         Boolean.TRUE.equals(doc.getBoolean("repliesEnabled")),
                         doc.getLong("createdAt") != null ? doc.getLong("createdAt") : 0
                     ));
-                }
+                    }
                 adapter.notifyDataSetChanged();
             })
             .addOnFailureListener(e ->
@@ -94,4 +103,41 @@ public class DiscussionForumActivity extends AppCompatActivity {
             .addOnFailureListener(e ->
                 Toast.makeText(this, "Failed to delete post", Toast.LENGTH_SHORT).show());
     }
+
+
+    private void reportPost(Post post)
+    {
+        new AlertDialog.Builder(this)
+                .setTitle("Report This Post")
+                .setMessage("Are you sure you want to report?")
+                .setPositiveButton("Report", (dialog, which) ->
+                {
+                    String newStatus = Report.report(post.moderationStatus);
+
+                    // Save moderation status to Firestore
+                    db.collection("posts").document(post.id)
+                            .update("moderationStatus", newStatus)
+                            .addOnSuccessListener(unused ->
+                            {
+                                post.moderationStatus = newStatus;
+
+                                postList.remove(post);
+                                adapter.notifyDataSetChanged();
+
+                                Toast.makeText(this,
+                                        "Post reported successfully.",
+                                        Toast.LENGTH_SHORT).show();
+                            })
+                            .addOnFailureListener(e ->
+                            {
+                                Toast.makeText(this,
+                                        "Failed to report post: " + e.getMessage(),
+                                        Toast.LENGTH_SHORT).show();
+                            });
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+
 }

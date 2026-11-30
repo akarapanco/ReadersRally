@@ -57,7 +57,14 @@ public class PostDetailActivity extends AppCompatActivity {
         RecyclerView recyclerView = findViewById(R.id.repliesRecyclerView);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         ReplyAdapter.OnReplyListener replyListener = repliesEnabled ? this::replyTo : null;
-        adapter = new ReplyAdapter(replyList, this::deleteReply, this::editReply, replyListener);
+
+        adapter = new ReplyAdapter(
+                replyList,
+                this::deleteReply,
+                this::editReply,
+                replyListener,
+                this::reportReply
+        );
         recyclerView.setAdapter(adapter);
 
         replyEditText = findViewById(R.id.replyEditText);
@@ -80,6 +87,15 @@ public class PostDetailActivity extends AppCompatActivity {
             .addOnSuccessListener(querySnapshot -> {
                 replyList.clear();
                 for (var doc : querySnapshot) {
+                    String status = doc.getString("moderationStatus");
+
+                    // Do not display reported or removed replies
+                    if (!Report.isVisible(status))  { continue; }
+
+                    Long createdAt = doc.getLong("createdAt");
+
+                    if (createdAt == null)  { createdAt = 0L; }
+
                     Reply r = new Reply(
                         doc.getId(),
                         doc.getString("postId"),
@@ -90,6 +106,10 @@ public class PostDetailActivity extends AppCompatActivity {
                     r.authorName = doc.getString("authorName");
                     r.parentReplyId = doc.getString("parentReplyId");
                     r.parentAuthorName = doc.getString("parentAuthorName");
+
+                    if (status == null)  { r.moderationStatus = Report.ACTIVE; }
+                    else   { r.moderationStatus = status; }
+
                     replyList.add(r);
                 }
                 Collections.sort(replyList, (a, b) -> Long.compare(a.createdAt, b.createdAt));
@@ -151,6 +171,8 @@ public class PostDetailActivity extends AppCompatActivity {
                     replyData.put("parentAuthorName", postAuthor);
                 }
 
+                replyData.put("moderationStatus", Report.ACTIVE);
+
                 db.collection("replies")
                     .add(replyData)
                     .addOnSuccessListener(ref -> {
@@ -203,4 +225,40 @@ public class PostDetailActivity extends AppCompatActivity {
             .addOnFailureListener(e ->
                 Toast.makeText(this, "Failed to delete reply", Toast.LENGTH_SHORT).show());
     }
+
+
+    private void reportReply(Reply reply)
+    {
+        new AlertDialog.Builder(this)
+                .setTitle("Report this Reply")
+                .setMessage("Are you sure you want to report the reply?")
+                .setPositiveButton("Report", (dialog, which) ->
+                {
+                    String newStatus = Report.report(reply.moderationStatus);
+
+                    // Save moderation status to Firestore
+                    db.collection("replies").document(reply.id)
+                            .update("moderationStatus", newStatus)
+                            .addOnSuccessListener(unused ->
+                            {
+                                reply.moderationStatus = newStatus;
+
+                                replyList.remove(reply);
+                                adapter.notifyDataSetChanged();
+
+                                Toast.makeText(this,
+                                        "Reply reported successfully.",
+                                        Toast.LENGTH_SHORT).show();
+                            })
+                            .addOnFailureListener(e ->
+                            {
+                                Toast.makeText(this,
+                                        "Failed to report reply: " + e.getMessage(),
+                                        Toast.LENGTH_SHORT).show();
+                            });
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
 }

@@ -20,6 +20,8 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
     private List<Post> posts;
     private OnDeleteListener listener;
     private OnOpenListener openListener;
+    private OnReportListener reportListener;
+
 
     public interface OnDeleteListener {
         void onDelete(Post post);
@@ -29,10 +31,14 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
         void onOpen(Post post);
     }
 
-    public PostAdapter(List<Post> posts, OnDeleteListener listener, OnOpenListener openListener) {
+    public interface OnReportListener {
+        void onReport(Post post);
+    }
+    public PostAdapter(List<Post> posts, OnDeleteListener listener, OnOpenListener openListener, OnReportListener reportListener) {
         this.posts = posts;
         this.listener = listener;
         this.openListener = openListener;
+        this.reportListener = reportListener;
     }
 
     @NonNull
@@ -54,11 +60,15 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
         if (CURRENT_USER_ID.equals(post.authorId)) {
             holder.deleteButton.setVisibility(View.VISIBLE);
             holder.editButton.setVisibility(View.VISIBLE);
+            holder.reportButton.setVisibility(View.GONE);
             holder.editButton.setOnClickListener(v -> showEditDialog(v.getContext(), post));
             holder.deleteButton.setOnClickListener(v -> listener.onDelete(post));
         } else {
             holder.deleteButton.setVisibility(View.GONE);
             holder.editButton.setVisibility(View.GONE);
+            holder.reportButton.setVisibility(View.VISIBLE);
+
+            holder.reportButton.setOnClickListener(v -> reportListener.onReport(post));
         }
     }
 
@@ -121,7 +131,7 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
 
     static class PostViewHolder extends RecyclerView.ViewHolder {
         TextView titleText, authorText;
-        Button deleteButton, openButton, editButton;
+        Button deleteButton, openButton, editButton, reportButton;
 
         PostViewHolder(View itemView) {
             super(itemView);
@@ -130,6 +140,7 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
             deleteButton = itemView.findViewById(R.id.deleteButton);
             openButton = itemView.findViewById(R.id.openButton);
             editButton = itemView.findViewById(R.id.editButton);
+            reportButton = itemView.findViewById(R.id.reportButton);
         }
     }
 }
