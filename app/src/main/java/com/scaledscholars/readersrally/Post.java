@@ -10,6 +10,7 @@ public class Post {
     public String content;
     public boolean repliesEnabled;
     public long createdAt;
+    public String moderationStatus = "active";
 
     public Post() {}
 

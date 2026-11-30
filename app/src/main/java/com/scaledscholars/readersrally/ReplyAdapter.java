@@ -16,6 +16,7 @@ public class ReplyAdapter extends RecyclerView.Adapter<ReplyAdapter.ReplyViewHol
     private OnDeleteListener listener;
     private OnEditListener editListener;
     private OnReplyListener replyListener;
+    private OnReportListener reportListener;
 
     public interface OnDeleteListener {
         void onDelete(Reply reply);
@@ -25,15 +26,27 @@ public class ReplyAdapter extends RecyclerView.Adapter<ReplyAdapter.ReplyViewHol
         void onEdit(Reply reply);
     }
 
-    public interface OnReplyListener {
+    public interface OnReplyListener
+    {
         void onReply(Reply reply, String text);
     }
 
-    public ReplyAdapter(List<Reply> replies, OnDeleteListener listener, OnEditListener editListener, OnReplyListener replyListener) {
+    public interface OnReportListener
+    {
+        void onReport(Reply reply);
+    }
+
+    public ReplyAdapter(List<Reply> replies,
+                        OnDeleteListener listener,
+                        OnEditListener editListener,
+                        OnReplyListener replyListener,
+                        OnReportListener reportListener)
+    {
         this.replies = replies;
         this.listener = listener;
         this.editListener = editListener;
         this.replyListener = replyListener;
+        this.reportListener = reportListener;
     }
 
     @NonNull
@@ -77,10 +90,13 @@ public class ReplyAdapter extends RecyclerView.Adapter<ReplyAdapter.ReplyViewHol
             holder.deleteReplyButton.setVisibility(View.VISIBLE);
             holder.editReplyButton.setVisibility(View.VISIBLE);
             holder.editReplyButton.setOnClickListener(v -> editListener.onEdit(reply));
+            holder.reportReplyButton.setVisibility(View.GONE);
             holder.deleteReplyButton.setOnClickListener(v -> listener.onDelete(reply));
         } else {
             holder.deleteReplyButton.setVisibility(View.GONE);
             holder.editReplyButton.setVisibility(View.GONE);
+            holder.reportReplyButton.setVisibility(View.VISIBLE);
+            holder.reportReplyButton.setOnClickListener(v -> reportListener.onReport(reply));
         }
     }
 
@@ -91,10 +107,9 @@ public class ReplyAdapter extends RecyclerView.Adapter<ReplyAdapter.ReplyViewHol
 
     static class ReplyViewHolder extends RecyclerView.ViewHolder {
         TextView replyContentText;
-        Button deleteReplyButton, editReplyButton, replyToReplyButton, inlineSendButton;
+        Button deleteReplyButton, editReplyButton, replyToReplyButton, inlineSendButton, reportReplyButton;
         View inlineReplyBox;
         EditText inlineReplyInput;
-
         ReplyViewHolder(View itemView) {
             super(itemView);
             replyContentText = itemView.findViewById(R.id.replyContentText);
@@ -104,6 +119,7 @@ public class ReplyAdapter extends RecyclerView.Adapter<ReplyAdapter.ReplyViewHol
             inlineReplyBox = itemView.findViewById(R.id.inlineReplyBox);
             inlineReplyInput = itemView.findViewById(R.id.inlineReplyInput);
             inlineSendButton = itemView.findViewById(R.id.inlineSendButton);
+            reportReplyButton = itemView.findViewById(R.id.reportReplyButton);
         }
     }
 }

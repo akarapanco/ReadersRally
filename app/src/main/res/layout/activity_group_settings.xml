@@ -37,4 +37,19 @@
         android:layout_height="wrap_content"
         android:text="View Join Requests" />
 
+    <!--Manage group-wide blacklist words/phrases-->
+    <Button
+        android:id="@+id/manageBlacklistButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Configure Post/Reply Blacklist" />
+
+    <!--View reported posts and replies-->
+    <Button
+        android:id="@+id/viewReportedContentButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Reported Content" />
+
+
 </LinearLayout>
