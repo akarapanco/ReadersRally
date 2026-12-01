@@ -11,6 +11,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.Source;
+
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.List;
@@ -107,22 +109,82 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
                     Toast.makeText(ctx, "Post can't be empty", Toast.LENGTH_SHORT).show();
                     return;
                 }
-                FirebaseFirestore.getInstance().collection("posts").document(post.id)
-                    .update("title", newTitle, "book", newBook, "content", newContent, "repliesEnabled", newReplies)
-                    .addOnSuccessListener(unused -> {
-                        post.title = newTitle;
-                        post.content = newContent;
-                        post.book = newBook;
-                        post.repliesEnabled = newReplies;
-                        notifyDataSetChanged();
-                        Toast.makeText(ctx, "Post updated", Toast.LENGTH_SHORT).show();
-                    })
-                    .addOnFailureListener(e ->
-                        Toast.makeText(ctx, "Failed to update post", Toast.LENGTH_SHORT).show());
+
+                //Check blacklist before uploading edits to post
+                checkBlacklist(ctx, post, newTitle, newBook, newContent, newReplies);
             })
             .setNegativeButton("Cancel", null)
             .show();
     }
+
+    private void checkBlacklist(android.content.Context ctx, Post post, String newTitle, String newBook, String newContent, boolean newReplies)
+    {
+        FirebaseFirestore.getInstance().collection("posts").document(post.id)
+                .get(Source.SERVER)
+                .addOnSuccessListener(postDoc ->
+                {
+                    if (!postDoc.exists())
+                    {
+                        Toast.makeText(ctx, "Post not found", Toast.LENGTH_SHORT).show();
+
+                        return;
+                    }
+
+                    String groupId = postDoc.getString("groupId");
+
+                    if (groupId == null
+                     || groupId.isEmpty())
+                    {
+                        Toast.makeText(ctx, "Could not find group", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    FirebaseFirestore.getInstance().collection("groups").document(groupId)
+                            .get(Source.SERVER)
+                            .addOnSuccessListener(groupDoc ->
+                            {
+                                if (!groupDoc.exists())
+                                {
+                                    Toast.makeText(ctx, "Group not found", Toast.LENGTH_SHORT).show();
+                                    return;
+                                }
+
+                                List<String> blacklist = (List<String>) groupDoc.get("blacklistedPhrases");
+
+                                //Check global and group-specific blacklists
+                                if (!ContentModeration.isAllowed(newTitle, blacklist)
+                                 || !ContentModeration.isAllowed(newBook, blacklist)
+                                 || !ContentModeration.isAllowed(newContent, blacklist))
+                                {
+                                    Toast.makeText(ctx, "Post contains a blocked word or phrase.",
+                                            Toast.LENGTH_LONG).show();
+                                    return;
+                                }
+
+                                //Update post after checking for blacklisted content
+                                updatePost(ctx, post, newTitle, newBook, newContent, newReplies);
+                            })
+                            .addOnFailureListener(e ->
+                                    Toast.makeText(ctx, "Unable to verify blocked words list.", Toast.LENGTH_SHORT).show());
+                })
+                .addOnFailureListener(e -> Toast.makeText(ctx, "Failed to retrieve post from Firebase.", Toast.LENGTH_SHORT).show());
+    }
+
+        private void updatePost(android.content.Context ctx, Post post, String newTitle, String newBook, String newContent, boolean newReplies)
+        {
+                FirebaseFirestore.getInstance().collection("posts").document(post.id)
+                .update("title", newTitle, "book", newBook, "content", newContent, "repliesEnabled", newReplies)
+                .addOnSuccessListener(unused ->
+                {
+                    post.title = newTitle;
+                    post.content = newContent;
+                    post.book = newBook;
+                    post.repliesEnabled = newReplies;
+                    notifyDataSetChanged();
+                    Toast.makeText(ctx, "Post updated", Toast.LENGTH_SHORT).show();
+                })
+                .addOnFailureListener(e -> Toast.makeText(ctx, "Failed to update post to Firebase.", Toast.LENGTH_SHORT).show());
+        }
 
     @Override
     public int getItemCount() {

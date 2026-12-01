@@ -11,6 +11,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
+import com.google.firebase.firestore.Source;
 
 public class CreatePostActivity extends AppCompatActivity {
     public static final String EXTRA_GROUP_ID = "groupId";
@@ -55,31 +58,80 @@ public class CreatePostActivity extends AppCompatActivity {
             return;
         }
 
-        db.collection("users").document(CURRENT_USER_ID).get()
-            .addOnSuccessListener(userDoc -> {
-                String name = userDoc.getString("username");
+        //Check moderation before posting
+        checkBlacklist(title, book, content);
 
-                Map<String, Object> postData = new HashMap<>();
-                postData.put("groupId", groupId);
-                postData.put("authorId", CURRENT_USER_ID);
-                postData.put("authorName", name != null ? name : "Unknown");
-                postData.put("title", title);
-                postData.put("book", book);
-                postData.put("content", content);
-                postData.put("repliesEnabled", repliesSwitch.isChecked());
-                postData.put("createdAt", System.currentTimeMillis());
-                postData.put("moderationStatus", Report.ACTIVE);
-
-                db.collection("posts")
-                    .add(postData)
-                    .addOnSuccessListener(ref -> {
-                        Toast.makeText(this, "Post created", Toast.LENGTH_SHORT).show();
-                        finish();
-                    })
-                    .addOnFailureListener(e ->
-                        Toast.makeText(this, "Failed to create post", Toast.LENGTH_SHORT).show());
-            })
-            .addOnFailureListener(e ->
-                Toast.makeText(this, "Failed to create post", Toast.LENGTH_SHORT).show());
     }
+
+    private void checkBlacklist(String title, String book, String content)
+    {
+        if (groupId == null
+         || groupId.isEmpty())
+        {
+            Toast.makeText(this, "Could not find group", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        db.collection("groups").document(groupId).get(Source.SERVER)
+                .addOnSuccessListener(groupDoc ->
+                {
+                    if (!groupDoc.exists())
+                    {
+                        Toast.makeText(this, "Group not found", Toast.LENGTH_SHORT).show();
+
+                        return;
+                    }
+
+                    List<String> blacklist = (List<String>) groupDoc.get("blacklistedPhrases");
+
+                    //Check global and group-specific blacklists
+                    if (!ContentModeration.isAllowed(title, blacklist)
+                     || !ContentModeration.isAllowed(book, blacklist)
+                     || !ContentModeration.isAllowed(content, blacklist))
+                    {
+                        Toast.makeText(this, "Post contains a blocked word or phrase.", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+
+                    //Contain adding the post to firebase to here so that no post is initiated without first being checked for blacklisted content
+                    uploadPost(title, book, content);
+                })
+
+                .addOnFailureListener(e ->
+                        Toast.makeText(this, "Unable to verify blocked words list",
+                                Toast.LENGTH_SHORT).show());
+    }
+
+
+    private void uploadPost(String title, String book, String content)
+    {
+        db.collection("users").document(CURRENT_USER_ID).get()
+                .addOnSuccessListener(userDoc -> {
+                    String name = userDoc.getString("username");
+
+                    Map<String, Object> postData = new HashMap<>();
+                    postData.put("groupId", groupId);
+                    postData.put("authorId", CURRENT_USER_ID);
+                    postData.put("authorName", name != null ? name : "Unknown");
+                    postData.put("title", title);
+                    postData.put("book", book);
+                    postData.put("content", content);
+                    postData.put("repliesEnabled", repliesSwitch.isChecked());
+                    postData.put("createdAt", System.currentTimeMillis());
+                    postData.put("moderationStatus", Report.ACTIVE);
+
+                    db.collection("posts")
+                            .add(postData)
+                            .addOnSuccessListener(ref -> {
+                                Toast.makeText(this, "Post created", Toast.LENGTH_SHORT).show();
+                                finish();
+                            })
+                            .addOnFailureListener(e ->
+                                    Toast.makeText(this, "Failed to create post", Toast.LENGTH_SHORT).show());
+                })
+                .addOnFailureListener(e ->
+                        Toast.makeText(this, "Failed to create post", Toast.LENGTH_SHORT).show());
+    }
+
+
 }

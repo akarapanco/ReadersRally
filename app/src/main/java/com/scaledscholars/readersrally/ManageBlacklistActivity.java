@@ -91,7 +91,7 @@ public class ManageBlacklistActivity extends AppCompatActivity
                       || !createdBy.equals(CurrentUser.id()))
                     {
                         Toast.makeText(this,
-                                "Only group administrators can manage the blacklist.",
+                                "Only group administrators can manage the word/phrase blacklist.",
                                 Toast.LENGTH_SHORT).show();
 
                         finish();
@@ -135,7 +135,7 @@ public class ManageBlacklistActivity extends AppCompatActivity
 
         if (phrase.isEmpty())
         {
-            Toast.makeText(this, "Please enter a word or phrase.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Please enter a word or phrase to be blocked from posts/replies.", Toast.LENGTH_SHORT).show();
 
             return;
         }
