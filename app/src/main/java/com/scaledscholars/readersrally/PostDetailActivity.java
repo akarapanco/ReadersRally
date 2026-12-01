@@ -11,6 +11,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.Source;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -155,37 +157,7 @@ public class PostDetailActivity extends AppCompatActivity {
             return;
         }
 
-        db.collection("users").document(CURRENT_USER_ID).get()
-            .addOnSuccessListener(userDoc -> {
-                String name = userDoc.getString("username");
-                Map<String, Object> replyData = new HashMap<>();
-                replyData.put("postId", postId);
-                replyData.put("authorId", CURRENT_USER_ID);
-                replyData.put("authorName", name != null ? name : "Unknown");
-                replyData.put("content", content);
-                replyData.put("createdAt", System.currentTimeMillis());
-                if (parent != null) {
-                    replyData.put("parentReplyId", parent.id);
-                    replyData.put("parentAuthorName", parent.authorName != null ? parent.authorName : "Someone");
-                } else if (postAuthor != null && !postAuthor.isEmpty()) {
-                    replyData.put("parentAuthorName", postAuthor);
-                }
-
-                replyData.put("moderationStatus", Report.ACTIVE);
-
-                db.collection("replies")
-                    .add(replyData)
-                    .addOnSuccessListener(ref -> {
-                        if (parent == null) {
-                            replyEditText.setText("");
-                        }
-                        loadReplies();
-                    })
-                    .addOnFailureListener(e ->
-                        Toast.makeText(this, "Failed to add reply", Toast.LENGTH_SHORT).show());
-            })
-            .addOnFailureListener(e ->
-                Toast.makeText(this, "Failed to add reply", Toast.LENGTH_SHORT).show());
+        checkBlacklist(content, parent, null);
     }
 
     private void editReply(Reply reply) {
@@ -200,15 +172,8 @@ public class PostDetailActivity extends AppCompatActivity {
                     Toast.makeText(this, "Reply can't be empty", Toast.LENGTH_SHORT).show();
                     return;
                 }
-                db.collection("replies").document(reply.id)
-                    .update("content", newText)
-                    .addOnSuccessListener(unused -> {
-                        reply.content = newText;
-                        adapter.notifyDataSetChanged();
-                        Toast.makeText(this, "Reply updated", Toast.LENGTH_SHORT).show();
-                    })
-                    .addOnFailureListener(e ->
-                        Toast.makeText(this, "Failed to update reply", Toast.LENGTH_SHORT).show());
+                //Check blacklist before saving edited reply
+                checkBlacklist(newText, null, reply);
             })
             .setNegativeButton("Cancel", null)
             .show();
@@ -226,6 +191,106 @@ public class PostDetailActivity extends AppCompatActivity {
                 Toast.makeText(this, "Failed to delete reply", Toast.LENGTH_SHORT).show());
     }
 
+    private void checkBlacklist(String content, Reply parent, Reply editedReply)
+    {
+        db.collection("posts").document(postId).get(Source.SERVER)
+                .addOnSuccessListener(postDoc ->
+                {
+                    String groupId = postDoc.getString("groupId");
+
+                    if (groupId == null
+                     || groupId.isEmpty())
+                    {
+                        Toast.makeText(this, "Group not found", Toast.LENGTH_SHORT).show();
+
+                        return;
+                    }
+
+                    if (!postDoc.exists())
+                    {
+                        Toast.makeText(this, "Group not found", Toast.LENGTH_SHORT).show();
+
+                        return;
+                    }
+
+                    db.collection("groups").document(groupId).get(Source.SERVER)
+                            .addOnSuccessListener(groupDoc ->
+                            {
+                                if (!groupDoc.exists())
+                                {
+                                    Toast.makeText(this, "Group not found", Toast.LENGTH_SHORT).show();
+                                    return;
+                                }
+
+                                List<String> blacklist =
+                                        (List<String>) groupDoc.get("blacklistedPhrases");
+
+                                //Check global and group-specific blacklists
+                                if (!ContentModeration.isAllowed(content, blacklist))
+                                {
+                                    Toast.makeText(this, "This reply contains a blocked word or phrase.",
+                                            Toast.LENGTH_LONG).show();
+                                    return;
+                                }
+
+                                //Process adding a reply and editing a reply
+                                if (editedReply == null)    { uploadReply(content, parent); }
+                                else    { updateReply(editedReply, content); }
+                            })
+                            .addOnFailureListener(e -> Toast.makeText(this, "Unable to verify blocked words list", Toast.LENGTH_SHORT).show());
+
+                })
+                        .addOnFailureListener(e -> Toast.makeText(this, "Failed to retrieve post", Toast.LENGTH_SHORT).show());
+    }
+
+
+    private void uploadReply(String content, Reply parent)
+    {
+        db.collection("users").document(CURRENT_USER_ID).get()
+                .addOnSuccessListener(userDoc -> {
+                    String name = userDoc.getString("username");
+                    Map<String, Object> replyData = new HashMap<>();
+                    replyData.put("postId", postId);
+                    replyData.put("authorId", CURRENT_USER_ID);
+                    replyData.put("authorName", name != null ? name : "Unknown");
+                    replyData.put("content", content);
+                    replyData.put("createdAt", System.currentTimeMillis());
+                    if (parent != null) {
+                        replyData.put("parentReplyId", parent.id);
+                        replyData.put("parentAuthorName", parent.authorName != null ? parent.authorName : "Someone");
+                    } else if (postAuthor != null && !postAuthor.isEmpty()) {
+                        replyData.put("parentAuthorName", postAuthor);
+                    }
+
+                    replyData.put("moderationStatus", Report.ACTIVE);
+
+                    db.collection("replies")
+                            .add(replyData)
+                            .addOnSuccessListener(ref -> {
+                                if (parent == null) {
+                                    replyEditText.setText("");
+                                }
+                                loadReplies();
+                            })
+                            .addOnFailureListener(e ->
+                                    Toast.makeText(this, "Failed to add reply", Toast.LENGTH_SHORT).show());
+                })
+                .addOnFailureListener(e ->
+                        Toast.makeText(this, "Failed to add reply", Toast.LENGTH_SHORT).show());
+    }
+
+    private void updateReply(Reply reply, String newText)
+    {
+        db.collection("replies").document(reply.id)
+                .update("content", newText)
+                .addOnSuccessListener(unused ->
+                {
+                    reply.content = newText;
+                    adapter.notifyDataSetChanged();
+                    Toast.makeText(this, "Reply contents updated successfully.", Toast.LENGTH_SHORT).show();
+                })
+                .addOnFailureListener(e -> Toast.makeText(this, "Failed to update reply contents", Toast.LENGTH_SHORT).show());
+    }
 
     private void reportReply(Reply reply)
     {
@@ -236,7 +301,7 @@ public class PostDetailActivity extends AppCompatActivity {
                 {
                     String newStatus = Report.report(reply.moderationStatus);
 
-                    // Save moderation status to Firestore
+                    //Save moderation status to Firestore
                     db.collection("replies").document(reply.id)
                             .update("moderationStatus", newStatus)
                             .addOnSuccessListener(unused ->

@@ -79,9 +79,7 @@ public class ReportedContentActivity extends AppCompatActivity
                 })
                 .addOnFailureListener(e ->
                 {
-                    Toast.makeText(this,
-                            "Unable to check if user is an admin for this group",
-                            Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Unable to check if user is an admin for this group", Toast.LENGTH_SHORT).show();
 
                     finish();
                 });
@@ -106,7 +104,7 @@ public class ReportedContentActivity extends AppCompatActivity
                             reportedContentList.add(new ReportedContent(doc.getId(), "post", doc.getString("authorId"), doc.getString("authorName"), doc.getString("title"), doc.getString("content"), status));
                         }
 
-                        //Check replies for each post
+                        //Check replies for each post and display them alongside the reported post
                         loadReportedReplies(doc.getId(), doc.getString("title"));
                     }
 
@@ -114,9 +112,7 @@ public class ReportedContentActivity extends AppCompatActivity
                 })
                 .addOnFailureListener(e ->
                 {
-                    Toast.makeText(this,
-                            "Unable to load reported posts",
-                            Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Unable to load reported posts from Firestore.", Toast.LENGTH_SHORT).show();
                 });
     }
 
@@ -149,9 +145,7 @@ public class ReportedContentActivity extends AppCompatActivity
                 })
                 .addOnFailureListener(e ->
                 {
-                    Toast.makeText(this,
-                            "Unable to load reported replies.",
-                            Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Unable to load reported replies from Firestore.", Toast.LENGTH_SHORT).show();
                 });
     }
 
@@ -205,17 +199,13 @@ public class ReportedContentActivity extends AppCompatActivity
                     adapter.notifyDataSetChanged();
 
                     if (Report.ACTIVE.equals(newStatus))
-                    {
-                        Toast.makeText(this, "Content reactivated successfully.", Toast.LENGTH_SHORT).show();
-                    }
+                    { Toast.makeText(this, "Content reactivated successfully.", Toast.LENGTH_SHORT).show(); }
                     else
-                    {
-                        Toast.makeText(this, "Content removed successfully.", Toast.LENGTH_SHORT).show();
-                    }
+                    { Toast.makeText(this, "Content removed successfully.", Toast.LENGTH_SHORT).show(); }
                 })
                 .addOnFailureListener(e ->
                 {
-                    Toast.makeText(this, "Unable to remove or reactivatw content: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Unable to remove or reactivate content: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                 });
     }
 }
