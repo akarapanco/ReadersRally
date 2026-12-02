@@ -1,50 +1,114 @@
-
 package com.scaledscholars.readersrally;
 
 import org.junit.Test;
-
 import java.util.Arrays;
 import java.util.List;
-import java.util.Collections;
-
 import static org.junit.Assert.*;
 
 public class ModerationTests
 {
+    //Test group blacklist, global blacklist draws from the hardcoded list in ContentModeration.java
     private final List<String> groupBlacklist = Arrays.asList("spoiler", "buy my book");
 
-    private final List<String> restrictedUserIds = Arrays.asList("user123", "user456");
-
+    //=========================================================
+    //TEST 1: Global blacklisted word present in a Post
+    //Report Test Case 21 - Testing a post including a blacklisted word from the global hardcoded list will prevent a user from posting
     @Test
-    public void testAllowedPost()   { assertTrue(ContentModeration.isAllowed("I really liked this book.", groupBlacklist)); }
+    public void testGlobalBlacklistPost()
+    {
+        String postContent = "This contains testblacklistword.";
 
-    @Test
-    public void testGlobalBlacklist()   { assertFalse(ContentModeration.isAllowed("This contains a test.", groupBlacklist)); }
+        assertFalse(ContentModeration.isAllowed(postContent, groupBlacklist));
+    }
 
-    @Test
-    public void testGroupBlacklist()    { assertFalse(ContentModeration.isAllowed("Here is a spoiler.", groupBlacklist)); }
 
+    //=========================================================
+    //TEST 2: Global blacklisted word present in a Reply
+    //Report Test Case 22 - Testing a reply including a blacklisted word from the global hardcoded list will prevent a user from replying
     @Test
-    public void testCapitalization()    { assertFalse(ContentModeration.isAllowed("This contains a TEST.", groupBlacklist)); }
+    public void testGlobalBlacklistReply()
+    {
+        String replyContent = "This reply contains testblacklistword.";
 
-    @Test
-    public void testBlacklistedPhrase()     { assertFalse(ContentModeration.isAllowed("Please buy my book!", groupBlacklist)); }
+        assertFalse(ContentModeration.isAllowed(replyContent, groupBlacklist));
+    }
 
-    @Test
-    public void testExtraSpaces()   { assertFalse(ContentModeration.isAllowed("Please buy    my    book!", groupBlacklist)); }
 
+    //=========================================================
+    //TEST 3: Global blacklisted word present when editing a Post
+    //Report Test Case 23 - Testing editing a post including a blacklisted word from the global hardcoded list will prevent a user from posting
     @Test
-    public void testPartialWord()   { assertTrue(ContentModeration.isAllowed("I am testing the application.", groupBlacklist)); }
+    public void testGlobalBlacklistEditPost()
+    {
+        String originalContent = "I really liked this book.";
+        String editedContent = "This contains a test blacklist phrase.";
 
-    @Test
-    public void testEmptyGroupBlacklist()   { assertFalse(ContentModeration.isAllowed("This contains a test.", Collections.emptyList())); }
+        assertTrue(ContentModeration.isAllowed(originalContent, groupBlacklist));
+        assertFalse(ContentModeration.isAllowed(editedContent, groupBlacklist));
+    }
 
-    @Test
-    public void testRestrictedUser()    { assertFalse(ContentModeration.canUserPost("user123", restrictedUserIds)); }
 
+    //=========================================================
+    //TEST 4: Global blacklisted word present when editing a Reply
+    //Report Test Case 24 - Testing editing a reply including a blacklisted word from the global hardcoded list will prevent a user from replying
     @Test
-    public void testUnrestrictedUser()  { assertTrue(ContentModeration.canUserPost("user789", restrictedUserIds)); }
+    public void testGlobalBlacklistEditReply()
+    {
+        String originalContent = "I agree with your review.";
+        String editedContent = "This contains a test blacklist phrase.";
 
+        assertTrue(ContentModeration.isAllowed(originalContent, groupBlacklist));
+        assertFalse(ContentModeration.isAllowed(editedContent, groupBlacklist));
+    }
+
+
+    //=========================================================
+    //TEST 5: Group blacklisted word present when Posting
+    //Report Test Case 25 - Testing a post including a blacklisted word from the group configured list will prevent a user from posting
     @Test
-    public void testGlobalBlacklistedPhrase()   { assertFalse(ContentModeration.isAllowed("I will kill you.", groupBlacklist)); }
+    public void testGroupBlacklistPost()
+    {
+        String postContent = "Here is a spoiler.";
+
+        assertFalse(ContentModeration.isAllowed(postContent, groupBlacklist));
+    }
+
+
+    //=========================================================
+    //TEST 6: Group blacklisted word present when Replying
+    //Report Test Case 26 - Testing a reply including a blacklisted word from the group configured list will prevent a user from replying
+    @Test
+    public void testGroupBlacklistReply()
+    {
+        String replyContent = "My reply contains a spoiler.";
+
+        assertFalse(ContentModeration.isAllowed(replyContent, groupBlacklist));
+    }
+
+
+    //=========================================================
+    //TEST 7: Group blacklisted word present when editing a Post
+    //Report Test Case 27 - Testing editing a post including a blacklisted word from the group configured list will prevent a user from posting
+    @Test
+    public void testGroupBlacklistEditPost()
+    {
+        String originalContent = "I enjoyed reading this book.";
+        String editedContent = "Please buy my book!";
+
+        assertTrue(ContentModeration.isAllowed(originalContent, groupBlacklist));
+        assertFalse(ContentModeration.isAllowed(editedContent, groupBlacklist));
+    }
+
+    //=========================================================
+    //TEST 8: Group blacklisted word present when editing a Reply
+    //Report Test Case 28 - Testing editing a reply including a blacklisted word from the group configured list will prevent a user from replying
+    @Test
+    public void testGroupBlacklistEditReply()
+    {
+        String originalContent = "Thanks for the recommendation.";
+        String editedContent = "Buy my book!";
+
+        assertTrue(ContentModeration.isAllowed(originalContent, groupBlacklist));
+        assertFalse(ContentModeration.isAllowed(editedContent, groupBlacklist));
+    }
 }

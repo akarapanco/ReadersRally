@@ -9,22 +9,22 @@ import java.util.regex.Pattern;
 public class ContentModeration
 {
 
-    //Temp global blacklist - applies to every group
+    //Global blacklist - applies to every group and is deliberately not configurable by users/admins
     private static final List<String> globalBlacklist = Arrays.asList(
-            "test",
+            "testblacklistword",
+            "TESTBLACKLISTCAPITAL",
             "test blacklist phrase",
             "I will kill you",
-            "peanutbutter"
+            "Test blacklist PHRASE mixed CaPiTaLiZaTiOn",
+            "SPOILERS"
     );
 
     public static boolean containsBlacklistedPhrase(String content, List<String> blacklist)
     {
-
         if (content == null
          || blacklist == null) { return false; }
 
-        String text = content.toLowerCase(Locale.ROOT)
-                .replaceAll("\\s+", " ").trim();
+        String text = content.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").trim();
 
         for (String phrase : blacklist)
         {
@@ -44,15 +44,14 @@ public class ContentModeration
 
     public static boolean isAllowed(String content, List<String> groupBlacklist)
     {
-
         if (containsBlacklistedPhrase(content, globalBlacklist)) { return false; }
         if (containsBlacklistedPhrase(content, groupBlacklist)) { return false; }
 
         return true;
     }
 
-    public static boolean canUserPost(String userId, List<String> restrictedUserIds) {
-
+    public static boolean canUserPost(String userId, List<String> restrictedUserIds)
+    {
         if (userId == null
          || userId.isEmpty()) { return false; }
 

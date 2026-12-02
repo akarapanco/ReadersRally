@@ -54,7 +54,6 @@ public class FilterTests
     //=========================================================
     //TEST 1: Genre only
     //Report Test Case 12 - Selecting a Genre Filter option populates ONLY groups which have that genre listed
-    //=========================================================
     @Test
     public void testGenreFilter()
     {
@@ -70,7 +69,6 @@ public class FilterTests
     //=========================================================
     //TEST 2: Communication method only
     //Report Test Case 13 - Selecting a communication method filter populates ONLY groups which have that method listed
-    //=========================================================
     @Test
     public void testOnlineFilter()
     {
@@ -86,7 +84,6 @@ public class FilterTests
     //=========================================================
     //TEST 3: In-Person only
     //Report Test Case 13 - Selecting a communication method filter populates ONLY groups which have that method listed
-    //=========================================================
     @Test
     public void testInPersonFilter()
     {
@@ -102,7 +99,6 @@ public class FilterTests
     //=========================================================
     //TEST 4: Minimum book length
     //Report Test Case 14 - Selecting a minimum book length populates ONLY groups which have an average book length within that interval
-    //=========================================================
     @Test
     public void testMinimumBookLength()
     {
@@ -118,7 +114,6 @@ public class FilterTests
     //=========================================================
     //TEST 5: Maximum book length
     //Report Test Case 14 - Selecting a maximum book length populates ONLY groups which have an average book length within that interval
-    //=========================================================
     @Test
     public void testMaximumBookLength()
     {
@@ -134,7 +129,6 @@ public class FilterTests
     //=========================================================
     //TEST 6: Book length range
     //Report Test Case 14 - Selecting a minimum and maximum book length populates ONLY groups which have an average book length within that interval
-    //=========================================================
     @Test
     public void testBookLengthRange()
     {
@@ -154,7 +148,6 @@ public class FilterTests
     //=========================================================
     //TEST 7: Group size range
     //Report Test Case 15 - Selecting a specific range of group sizes populates ONLY groups whose max group size falls within that interval
-    //=========================================================
     @Test
     public void testGroupSizeRange()
     {
@@ -174,7 +167,6 @@ public class FilterTests
     //=========================================================
     //TEST 8: Genre + communication
     //Report Test Case 16 - Testing a combination of filters yields only groups that satisfy all conditions
-    //=========================================================
     @Test
     public void testFantasyAndOnline()
     {
@@ -193,7 +185,6 @@ public class FilterTests
     //=========================================================
     //TEST 9: Genre + book length
     //Report Test Case 16 - Testing a combination of filters yields only groups that satisfy all conditions
-    //=========================================================
     @Test
     public void testFantasyBookLengthRange()
     {
@@ -214,7 +205,6 @@ public class FilterTests
     //=========================================================
     //TEST 10: Communication + group size
     //Report Test Case 16 - Testing a combination of filters yields only groups that satisfy all conditions
-    //=========================================================
     @Test
     public void testOnlineSmallGroups()
     {
@@ -234,7 +224,6 @@ public class FilterTests
     //=========================================================
     //TEST 11: All filters
     //Report Test Case 16 - Testing a combination of filters  yields only groups that satisfy all conditions
-    //=========================================================
     @Test
     public void testAllFilters()
     {
@@ -260,7 +249,6 @@ public class FilterTests
     //=========================================================
     //TEST 12: No matching clubs
     //Report Test Case 16 - Testing a combination of filters that does not match any group in the list
-    //=========================================================
     @Test
     public void testNoMatches()
     {
@@ -275,7 +263,6 @@ public class FilterTests
     //=========================================================
     //TEST 13: No filters selected; all groups populate
     //Report Test Case 11 + 16 - A scrollable list of firebase groups populates upon clicking the Browse Groups Button
-    //=========================================================
     @Test
     public void testNoFilters()
     {
@@ -292,7 +279,6 @@ public class FilterTests
     //=========================================================
     //TEST 14: Exact book length of 500
     //Report Test Case 14 - Selecting a minimum and maximum book length populates ONLY groups which have an average book length within that interval
-    //=========================================================
     @Test
     public void testExactBookLengthBoundary()
     {
@@ -308,7 +294,6 @@ public class FilterTests
     //=========================================================
     //TEST 15: Exact group size boundary
     //Report Test Case 15 - Selecting a specific range of group sizes populates ONLY groups whose max group size falls within that interval
-    //=========================================================
     @Test
     public void testExactGroupSizeBoundary()
     {
@@ -322,9 +307,8 @@ public class FilterTests
 
 
     //=========================================================
-    //TEST 17: Duplicate club names
+    //TEST 16: Duplicate club names
     //Report Test Case 16/18 - Testing a combination of filters yields only groups that satisfy all conditions
-    //=========================================================
     @Test
     public void testDuplicateClubs()
     {
@@ -341,10 +325,9 @@ public class FilterTests
 
 
     //=========================================================
-    //TEST 18 Specific combined filter configuration
+    //TEST 17: Specific combined filter configuration
     //Report Test Case 16 - Testing a combination of filters
     //(Genre: Young Adult; Communication Method: Online; Book length: 200 < x < 600; Group Size: 5 < x < 10) yields only groups that satisfy all conditions
-    //=========================================================
     @Test
     public void testReportCombinedFilters()
     {
