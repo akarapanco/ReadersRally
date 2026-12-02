@@ -14,7 +14,8 @@ public class SearchTests
     //DATA
     //=========================================================
     @Before
-    public void setUp() {
+    public void setUp()
+    {
         clubs = new ArrayList<>();
 
         clubs.add(new Group("fantasy-readers", "Fantasy Group", "Fantasy", "Fantasy Book", 450, "Online", 15));
@@ -52,7 +53,6 @@ public class SearchTests
     //=========================================================
     //TEST 1: Search by Group ID
     //Report Test Case 17 - Searching a group by its specific groupID will only show the group with the matching ID
-    //=========================================================
     @Test
     public void testSearchByGroupId()
     {
@@ -68,7 +68,6 @@ public class SearchTests
     //=========================================================
     //TEST 2: Search by Group ID with hyphens
     //Report Test Case 17 - Searching a group by its specific groupID will only show the group with the matching ID
-    //=========================================================
     @Test
     public void testHyphenatedGroupId()
     {
@@ -84,7 +83,6 @@ public class SearchTests
     //=========================================================
     //TEST 3: Search by Group ID containing underscores
     //Report Test Case 17 - Searching a group by its specific groupID will only show the group with the matching ID
-    //=========================================================
     @Test
     public void testUnderscoreGroupId()
     {
@@ -100,7 +98,6 @@ public class SearchTests
     //=========================================================
     //TEST 4: Search for nonexistent Group ID
     //Report Test Case 17 - Searching a group by its specific groupID will only show the group with the matching ID
-    //=========================================================
     @Test
     public void testNonexistentGroupId()
     {
@@ -114,7 +111,6 @@ public class SearchTests
     //=========================================================
     //TEST 5: Search by ID with duplicate group names
     //Report Test Case 17 - Searching a group by its specific groupID will only show the group with the matching ID
-    //=========================================================
     @Test
     public void testDuplicateNameGroupId()
     {
@@ -132,7 +128,6 @@ public class SearchTests
     //=========================================================
     //TEST 6: Search by complete group name
     //Report Test Case 18 - Searching by keyword or club name populates ONLY groups which contain that keyword or have that name
-    //=========================================================
     @Test
     public void testSearchByGroupName()
     {
@@ -148,7 +143,6 @@ public class SearchTests
     //=========================================================
     //TEST 7: Search by keyword
     //Report Test Case 18 - Searching by keyword or club name populates ONLY groups which contain that keyword or have that name
-    //=========================================================
     @Test
     public void testSearchByFantasyKeyword()
     {
@@ -163,7 +157,6 @@ public class SearchTests
     //=========================================================
     //TEST 8: Search by partial group name
     //Report Test Case 18 - Searching by keyword or club name populates ONLY groups which contain that keyword or have that name
-    //=========================================================
     @Test
     public void testPartialGroupName()
     {
@@ -177,7 +170,6 @@ public class SearchTests
     //=========================================================
     //TEST 9: Search with duplicate group name
     //Report Test Case 18 - Searching by keyword or club name populates ONLY groups which contain that keyword or have that name
-    //=========================================================
     @Test
     public void testDuplicateGroupNames()
     {
@@ -202,7 +194,6 @@ public class SearchTests
     //=========================================================
     //TEST 10: Case insensitive search
     //Report Test Case 18 - Searching by keyword or club name populates ONLY groups which contain that keyword or have that name
-    //=========================================================
     @Test
     public void testCaseInsensitiveSearch()
     {
@@ -216,7 +207,6 @@ public class SearchTests
     //=========================================================
     //TEST 11 Search for group name that is not in the list
     //Report Test Case 18 - Searching by keyword or club name populates ONLY groups which contain that keyword or have that name
-    //=========================================================
     @Test
     public void testNonexistentGroupName()
     {
@@ -230,7 +220,6 @@ public class SearchTests
     //=========================================================
     //TEST 12 Search with empty input
     //Report Test Case 11/18 - Searching by keyword or club name populates ONLY groups which contain that keyword or have that name
-    //=========================================================
     @Test
     public void testEmptySearch() {
         List<Group> resultList =
@@ -246,7 +235,6 @@ public class SearchTests
     //=========================================================
     //TEST 13 Search each individual group name
     //Report Test Case 18 - Searching by keyword or club name populates ONLY groups which contain that keyword or have that name
-    //=========================================================
     @Test
     public void testAllGroupNames()
     {
@@ -272,7 +260,6 @@ public class SearchTests
     //=========================================================
     //TEST 14: Search name combined with filters configuration
     //Report Test Cases 16 and 18
-    //=========================================================
     @Test
     public void testSearchAndFilter()
     {
